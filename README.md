@@ -7,6 +7,17 @@ Aapke Cloudflare account par chalta hai (free plan), memories encrypted rehti ha
 Fork of [OwnMemory](https://github.com/ownmemoryhq/ownmemory) (Apache-2.0). Changes: [docs/CHANGES.md](docs/CHANGES.md).
 **Status: v0.3.4 (alpha). Independent security audit nahi hua hai.**
 
+## Sabse aasan setup (3 step, ~10 minute)
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/GetDigitals/projectbrain-template)
+
+1. Free **GitHub** aur **Cloudflare** account banao, dono me **2FA on**. Upar wala button dabao; `OWNER_CODE` poochhe to 12+ characters ka random code do.
+2. Deploy ke baad Worker → **Domains → workers.dev → Enable**. **Cloudflare Access ON mat karna.**
+3. Claude → Settings → Connectors → **Add custom connector** → `https://<aapka-worker>/mcp`, phir sign-in, passkey, passphrase set karo aur **recovery key save karo**.
+
+Code banane aur server check karne ke liye helper: **https://getdigitals.in/projectbrain-setup/** (code sirf aapke browser me banta hai).
+Poori guide: [docs/SETUP_HINGLISH.md](docs/SETUP_HINGLISH.md). Ye alpha hai, independent security audit nahi hua.
+
 ## Kya milta hai
 - Normal memory: `save_memory`, `search_memories`, `update_memory`, ... (upstream jaisa).
 - **Project Brain** (naya): har project ka ek living brief — goal, status, decisions, key details, next steps.
