@@ -1,0 +1,9 @@
+ProjectBrain
+Copyright 2026 The ProjectBrain Authors
+
+This product is a modified fork of OwnMemory (https://github.com/ownmemoryhq/ownmemory),
+Copyright 2026 The OwnMemory Authors, licensed under the Apache License, Version 2.0
+(see LICENSE). The changes made in this fork are listed in docs/CHANGES.md.
+
+"OwnMemory" and the OwnMemory logo are trademarks of the OwnMemory project and are not
+licensed under the Apache License; this fork uses a different name and logo.
