@@ -12,9 +12,8 @@
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	// Serves the page scripts and styles in public/; everything else reaches the Worker.
 	"assets": { "directory": "./public" },
-	// Holds OAuth grants (props encrypted per token) and ten-minute sign-in records.
-	// Created on first deploy (or by the deploy button), which fills in "id".
-	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
+	// No KV namespace: connections, tokens and sign-in records are kept in the D1 database below (src/kv.ts).
+	// A KV namespace without an id was not found again after a deploy, which dropped every connection.
 	// The encrypted memory files. Created on first deploy, like the KV namespace.
 	"d1_databases": [{ "binding": "DB", "database_name": "projectbrain" }],
 	"vars": { "STORAGE": "d1" },

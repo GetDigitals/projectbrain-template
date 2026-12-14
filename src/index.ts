@@ -1,3 +1,4 @@
+import { withStableKv } from "./kv";
 import { OAuthError, OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler } from "agents/mcp";
 import { AuthHandler } from "./auth";
@@ -11,6 +12,10 @@ import { ownerCodeHash } from "./web";
 const mcp = createMcpHandler(createServer, { route: "/mcp" });
 
 const IDLE_LIMIT = 90 * 86_400;
+// How long one access token lives before Claude quietly swaps it for a new one with the refresh token. Each
+// swap is a chance for a hiccup (a deploy, a network error) that Claude shows as "Sign-in expired", so fewer is
+// better. The refresh token (90 days) is the real credential, so a longer access token adds little exposure.
+const ACCESS_TTL = 12 * 3600;
 
 function buildProvider(origin: string) {
 	return new OAuthProvider<Env>({
@@ -21,7 +26,10 @@ function buildProvider(origin: string) {
 		tokenEndpoint: "/token",
 		clientRegistrationEndpoint: "/register",
 		clientIdMetadataDocumentEnabled: true,
-		accessTokenTTL: 3600,
+		accessTokenTTL: ACCESS_TTL,
+		// Why a sign-in was refused (never a token or memory text), so "Sign-in expired" can be traced in the Worker logs.
+		onError: ({ code, status, internal }) =>
+			console.warn(JSON.stringify({ oauth_error: code, status, category: internal?.category, reason: internal?.reason })),
 		// A connection lasts while it's used and ends after 90 idle days, taking its copy of the
 		// memory key with it. (The library's default ends every connection 30 days in.)
 		refreshTokenTTL: IDLE_LIMIT,
@@ -34,6 +42,7 @@ function buildProvider(origin: string) {
 			if (current.storage === "d1") {
 				// The owner changed OWNER_CODE to regain control: end connections made before.
 				if (current.ownerCode !== (await ownerCodeHash(env))) {
+					console.warn("refresh refused: owner code changed since this connection was made");
 					throw new OAuthError("invalid_grant", { description: "The server's owner code changed; connect again" });
 				}
 				return; // D1 grants hold no Google token
@@ -46,9 +55,10 @@ function buildProvider(origin: string) {
 						...current,
 						google: { ...current.google, accessToken: google.accessToken, expiresAt: google.expiresAt },
 					},
-					accessTokenTTL: 3600,
+					accessTokenTTL: ACCESS_TTL,
 				};
 			} catch (error) {
+				console.warn("refresh failed:", error instanceof GoogleAccessRevoked ? "google access revoked" : "google unavailable");
 				if (error instanceof GoogleAccessRevoked) {
 					// Revokes this grant, and with it the server's only copy of the memory key.
 					throw new OAuthError("invalid_grant", { description: "Google access was revoked" });
@@ -64,6 +74,18 @@ let provider: OAuthProvider<Env> | undefined;
 export default {
 	fetch(request, env, ctx) {
 		provider ??= buildProvider((env.PUBLIC_URL || new URL(request.url).origin).replace(/\/$/, ""));
-		return provider.fetch(request, env, ctx);
+		// Connections, tokens and sign-in records live in D1 (see kv.ts), not in a KV namespace.
+		return provider.fetch(request, withStableKv(env), ctx).then(async (response) => {
+			// Log why a token request failed (error code only, never tokens or memories), so a
+			// "Sign-in expired" in Claude can be traced in the Workers logs.
+			if (response.status >= 400 && new URL(request.url).pathname === "/token") {
+				const body = (await response
+					.clone()
+					.json()
+					.catch(() => null)) as { error?: string; error_description?: string } | null;
+				console.warn(`token request failed: ${response.status} ${body?.error ?? "?"} ${body?.error_description ?? ""}`);
+			}
+			return response;
+		});
 	},
 } satisfies ExportedHandler<Env>;

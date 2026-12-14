@@ -5,7 +5,7 @@ Aapke Cloudflare account par chalta hai (free plan), memories encrypted rehti ha
 (Free plan par bhi 1 custom connector allowed hai).
 
 Fork of [OwnMemory](https://github.com/ownmemoryhq/ownmemory) (Apache-2.0). Changes: [docs/CHANGES.md](docs/CHANGES.md).
-**Status: v0.3.4 (alpha). Independent security audit nahi hua hai.**
+**Status: v0.4.0 (alpha). Independent security audit nahi hua hai.**
 
 ## Sabse aasan setup (3 step, ~10 minute)
 
@@ -33,7 +33,7 @@ Poori guide: [docs/SETUP_HINGLISH.md](docs/SETUP_HINGLISH.md). Ye alpha hai, ind
 
 1. Cloudflare par free account banao aur **2-step login (2FA) on karo**. GitHub par bhi 2FA on karo.
 2. Cloudflare Dashboard → **Workers & Pages → Create → Import a repository** → is repo ko choose karo → Deploy.
-   (D1 database aur KV apne aap ban jaate hain.)
+   (D1 database apne aap ban jaata hai. Connections bhi usi D1 me rehte hain, isliye deploy karne par Claude ka connection nahi tootta.)
 3. Worker → **Settings → Variables and Secrets** me `OWNER_CODE` banao: 12+ characters ka random code (password manager se).
 4. Worker ka URL kholo (`https://<name>.<account>.workers.dev`) aur **turant** sign-in karo: passkey ya authenticator app set karo,
    phir passphrase banao. **Recovery key save karo** — passphrase aur recovery key dono kho gaye to memories koi nahi padh sakta.

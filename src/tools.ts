@@ -64,6 +64,11 @@ const INSTRUCTIONS = `ProjectBrain is the user's encrypted long-term memory.
 7. Projects: one short living brief per project. When the user switches to another project mid-chat, call get_project_brief (list_projects shows them). After meaningful progress, a decision, or "save progress", call save_project_brief with the whole updated brief (goal, status, decisions, key details, next steps, open questions, links); the old one is kept as history. Keep it short: every chat that loads it pays for its length. handoff gives a copy-paste block for another chat or AI.`;
 
 const SEARCH_PREVIEW = 600;
+/** Long memories (project briefs) are shortened in search and list results: they cost the user's chat limit and are rarely what was asked for. */
+const shorten = (m: Memory): Memory =>
+	m.content.length > SEARCH_PREVIEW
+		? { ...m, content: `${m.content.slice(0, SEARCH_PREVIEW).trimEnd()}… (shortened${isBrief(m) ? "; call get_project_brief for the whole brief" : ""})` }
+		: m;
 const MAX_CONTENT = 2000;
 const MAX_TITLE = 120;
 const RECENT_WORK = 10;
@@ -337,13 +342,7 @@ export function createServer() {
 				return text(`Meaning search ${similarity ? "on" : "unavailable"}.\n${lines.join("\n")}`);
 			}
 			const found = similarity ? hybridSearch(pool, words, similarity, limit) : searchMemories(pool, words, limit);
-			// Long memories (project briefs) are shortened in search results: they cost the user's chat limit and
-			// are rarely what was asked for. get_project_brief returns a brief in full.
-			const shown = found.map((m) =>
-				m.content.length > SEARCH_PREVIEW
-					? { ...m, content: `${m.content.slice(0, SEARCH_PREVIEW).trimEnd()}… (shortened${isBrief(m) ? "; call get_project_brief for the whole brief" : ""})` }
-					: m,
-			);
+			const shown = found.map(shorten);
 			const result = list(shown, "No matching memories.");
 			if (unreadable) result.content.push({ type: "text", text: `(${unreadable} files could not be decrypted.)` });
 			return result;
@@ -357,14 +356,14 @@ export function createServer() {
 			description: "Lists the most recently updated memories, optionally in one category.",
 			inputSchema: z.object({
 				category: category.optional(),
-				limit: z.number().int().min(1).max(50).default(20),
+				limit: z.number().int().min(1).max(50).default(10),
 			}),
 			annotations: { readOnlyHint: true },
 		},
 		async ({ category, limit }) => {
 			const { memories } = await (await openStore()).all();
 			const pool = category ? memories.filter((m) => m.category === category) : memories;
-			return list(newestFirst(pool).slice(0, limit), "No memories yet.");
+			return list(newestFirst(pool).slice(0, limit).map(shorten), "No memories yet.");
 		},
 	);
 

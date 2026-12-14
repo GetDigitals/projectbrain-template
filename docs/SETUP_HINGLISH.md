@@ -33,7 +33,7 @@ Jo repo link aapko mila hai, use kholo aur **Fork** (ya "Use this template") dab
 5. **Protect with Cloudflare Access → OFF rehne do.** (On karoge to Claude server tak pahunch hi nahi paayega aur connector kaam nahi karega. Server ki security uska apna owner code, passkey aur passphrase hai.)
 6. **Deploy** dabao.
 
-✅ Check: Build log me "Success" aur Deployments me ek active deployment dikhe.
+✅ Check: Build log me "Success" aur Deployments me ek active deployment dikhe. (D1 database apne aap ban jaata hai. Koi KV namespace nahi chahiye.)
 
 ## Step 3: Apna URL on karo
 
@@ -109,6 +109,7 @@ Sabse zaruri step. Iske bina Claude connector ko ignore karke apni purani built-
 | Claude connector call hi nahi karta, purani memory se jawab deta hai | Step 7 (instructions paste) check karo. Chat ke **+** me ProjectBrain **on** hai ya nahi dekho. Message me seedha likho: `ProjectBrain ke get_project_brief se ... brief load karo` |
 | "Connect" par error | Cloudflare Access **OFF** hai? Connector URL `/mcp` par khatam hota hai? |
 | Claude Free plan: "connector add nahi ho raha" | Free plan par sirf 1 custom connector chalta hai. Pehle wala hata do |
+| Claude me ProjectBrain par "Sign-in expired" | Settings → Connectors → ProjectBrain → **Reconnect**: owner code, passkey aur passphrase dobara daalo. Isse pehle jo bola gaya wo ProjectBrain me save nahi hua, to wo baatein dobara bol do. Kaaran jaanne ke liye Cloudflare → Worker → **Observability/Logs** me `oauth_error` search karo, wahan `reason` likha hota hai. Dhyan rahe: `OWNER_CODE` badalne se bhi sab connections band ho jaate hain. |
 | Passphrase bhool gaye | Recovery key se unlock karo. Dono nahi hain to data wapas nahi aa sakta |
 | Owner code bhool gaye / leak ho gaya | Cloudflare me `OWNER_CODE` naya karke Deploy karo (purane sign-in band ho jaate hain) |
 | Search me purani memory nahi mil rahi | Claude se bolo: "Hinglish aur English dono me search karo" |

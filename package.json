@@ -1,6 +1,6 @@
 {
   "name": "projectbrain",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "ProjectBrain: Claude remembers you and your projects across chats and devices (fork of OwnMemory), with memories encrypted under a key only you hold, in storage you own.",
   "scripts": {
     "dev": "wrangler dev",

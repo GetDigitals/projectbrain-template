@@ -31,11 +31,21 @@ test("an update keeps the server's name and resource ids", () => {
 });
 
 test("an update refuses to guess when the server's ids are missing", () => {
-	assert.throws(() => mergeWrangler(release, release), /Couldn't find this server's kvId, dbId/);
+	assert.throws(() => mergeWrangler(release, release), /Couldn't find this server's dbId/);
 });
 
 test("the shipped wrangler.jsonc merges cleanly", async () => {
 	const shipped = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
 	const merged = mergeWrangler(deployed, shipped);
-	assert.deepEqual(ownValues(merged), ownValues(deployed));
+	const own = ownValues(merged);
+	assert.equal(own.name, ownValues(deployed).name);
+	assert.equal(own.dbId, ownValues(deployed).dbId);
+	assert.doesNotMatch(merged, /OAUTH_KV/, "no KV namespace: connections live in D1");
+});
+
+test("a release without a KV namespace drops an old KV id and keeps the name and database id", () => {
+	const noKv = `{\n\t"name": "projectbrain",\n\t"d1_databases": [{ "binding": "DB", "database_name": "projectbrain" }]\n}`;
+	const merged = mergeWrangler(deployed, noKv);
+	assert.deepEqual(ownValues(merged), { name: "my-memory", kvId: undefined, dbId: "00000000-1111-2222-3333-444444444444" });
+	assert.equal(mergeWrangler(merged, noKv), merged);
 });

@@ -55,3 +55,22 @@ Not changed: the other `token-saver/` modules (CLAUDE.md checker, log trimmer, f
 ## 0.3.4: token use report
 - `src/usage.ts`: the server counts, per day and tool, how many times a tool ran and an estimate of the size of its reply (bytes / 4). It never stores content. D1 mode only. `review_memories` shows the last 7 days.
 - Privacy page mentions the counter. `docs/TOKEN_TEST_HINGLISH.md`: how to measure the effect on a Free plan (server report plus an A/B test).
+
+## 0.3.5: fewer reconnects, smaller lists
+- `src/index.ts`: access tokens now last 12 hours instead of 1 (Claude swaps them with the refresh token, and each swap is a chance for a hiccup that Claude shows as "Sign-in expired"; the 90-day refresh token is the real credential). `onError` logs `{oauth_error, status, category, reason}` (never a token or memory text) to the Worker logs, so the next disconnect can be traced.
+- `list_memories`: default 10 instead of 20, and long memories/briefs are shortened to 600 characters like in search. (One unlimited call used ~9,000 tokens, 90% of everything ProjectBrain sent in a week.)
+- The instruction text the wizard shows now also tells Claude to say so in one line when ProjectBrain is disconnected, and to save what was said in the meantime once it is back.
+- Setup guide: troubleshooting row for "Sign-in expired".
+Why connections end is not proven: the server only drops a connection when the grant is missing, the refresh token no longer matches, or `OWNER_CODE` changed. Run the next failure past the `oauth_error` log line.
+
+## Disconnect investigation (13-14 Dec)
+- Log: `token request failed: 400 invalid_grant Grant not found` at 11:45 UTC on 13 Dec, 2.5 minutes before the next deploy, so the grant was already gone.
+- `/memories` on 14 Dec 06:18 IST: one connection ("Claude", made 06:11), sign-in method still set up, so OWNER_CODE did not change and the sign-in record is intact.
+- Open question: do deploys drop the grants? `wrangler.jsonc` binds KV without an id (D1 is found by name). Test: note the connection list, push a docs-only commit, and look again after the build.
+
+## 0.4.0: connections no longer drop on a deploy
+Cause (confirmed by a docs-only deploy at 06:24 IST on 14 Dec, 13 minutes after a reconnect: Claude showed "Sign-in expired"): `wrangler.jsonc` bound KV with no id, so after a deploy the new version did not find the namespace that held the connections (`Grant not found`), while the D1 database, which is bound by name, kept all memories.
+- `src/kv.ts`: the OAuth library's storage (connections, tokens, sign-in records, rate-limit counters, update cache) now lives in a D1 table (`oauth_kv`) behind the same get/put/delete/list interface. `src/index.ts` hands it to the provider; the KV binding is removed from `wrangler.jsonc`. D1 is strongly consistent and is found by name on every deploy.
+- `scripts/merge-wrangler.mjs`: the KV id is optional now (an old one is dropped).
+- Drive storage mode (no D1) is not supported in this fork.
+- **After this deploy every client has to connect once more**: the old connections lived in the old KV namespace. The old namespace can be deleted in the Cloudflare dashboard.
